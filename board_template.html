@@ -209,9 +209,24 @@ function renderResults(){
     <div class="card"><h3 style="display:flex;justify-content:space-between;align-items:center">Bet log <select id="ls"><option value="all">All sports</option>${SP.map(x=>`<option value="${x}" ${x===lSport?'selected':''}>${esc(D.sports[x].label)}</option>`).join('')}</select></h3>${log}</div>
     <div class="card"><h3>Backtest · this season at opening lines <span class="mut" style="font-weight:500;font-size:12px">(not counted above)</span></h3>
       <div class="tbl"><table><thead><tr><th>Sport</th><th class="n">Spread</th><th class="n">Total</th><th class="n">ML</th></tr></thead><tbody>${bt}</tbody></table></div>
-      <div class="mut" style="font-size:11.5px;margin-top:8px">Same value rules at DraftKings' opening lines, ratings from earlier games only (no injury/weather history). "Miss" = average error of our spread vs. the opening line's error.</div></div>`;
+      <div class="mut" style="font-size:11.5px;margin-top:8px">Same value rules at DraftKings' opening lines, ratings from earlier games only (no injury/weather history). "Miss" = average error of our spread vs. the opening line's error.</div></div>
+    ${fadeTotals()}`;
   document.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{rSport=e.dataset.s;renderResults();});
   $('#ls').onchange=e=>{lSport=e.target.value;renderResults();};
+}
+let ftSport='all';
+function fadeTotals(){
+  const all=(D.fade_totals||[]), fs=all.filter(b=>ftSport==='all'||b.sport===ftSport), S=stats(fs);
+  const k=(l,v,f,c='')=>`<div class="kpi" style="background:var(--box)"><div class="l">${l}</div><div class="v ${c}">${v}</div><div class="f">${f}</div></div>`;
+  const by=SP.map(sk=>{const x=stats(all.filter(b=>b.sport===sk));return x.n?`<span style="margin-right:14px">${esc(D.sports[sk].label)} <b style="color:var(--ink)">${x.w}-${x.l}${x.p?'-'+x.p:''}</b> <span class="${cls(x.u)}">${sgn(x.u)}u</span></span>`:'';}).join('');
+  const rows=fs.slice().reverse().map(b=>`<tr><td>${fday(b.commence)}</td><td class="mut">${esc(D.sports[b.sport].label)}</td><td>${esc(b.game)}</td><td><b>${esc(b.team)} ${b.line}</b>${b.est?' <span class="mut">*</span>':''}</td><td class="n">${am(b.price)}</td><td class="mut">${esc(b.fade)}</td><td class="c"><span class="res ${b.result||'O'}">${b.result||'Open'}</span></td><td class="n mut">${esc(b.final||'')}</td><td class="n ${cls(b.pl||0)}">${b.result?sgn(b.pl)+'u':''}</td><td class="mut" style="font-size:11.5px">${fday(b.locked_at)} ${ftime(b.locked_at)}</td></tr>`).join('')
+    ||'<tr><td colspan=10 class="mut" style="text-align:center;padding:20px">No total plays yet.</td></tr>';
+  setTimeout(()=>{const s=$('#fts');if(s)s.onchange=e=>{ftSport=e.target.value;renderResults();};},0);
+  return `<div class="card"><h3 style="display:flex;justify-content:space-between;align-items:center">Fade the totals <span class="mut" style="font-weight:500;font-size:12px;flex:1;margin-left:8px">paper track · not counted above</span><select id="fts"><option value="all">All sports</option>${SP.map(x=>`<option value="${x}" ${x===ftSport?'selected':''}>${esc(D.sports[x].label)}</option>`).join('')}</select></h3>
+    <div class="kpis" style="margin-bottom:10px">${k('Record',`${S.w}-${S.l}${S.p?'-'+S.p:''}`,`${S.n} plays · ${S.open} pending`)}${k('Units',sgn(S.u)+'u','flat 1u per play',cls(S.u))}${k('ROI',S.roi===null?'—':sgn(S.roi*100,1)+'%','per unit risked',S.roi===null?'':cls(S.roi))}${k('Pending',S.open,'locked, not graded')}</div>
+    <div class="mut" style="font-size:12.5px;margin-bottom:10px">${by}</div>
+    <div class="tbl"><table><thead><tr><th>Date</th><th>Sport</th><th>Game</th><th>Play</th><th class="n">Odds</th><th>Model had</th><th class="c">Result</th><th class="n">Final</th><th class="n">P/L</th><th>Locked</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="mut" style="font-size:11.5px;margin-top:8px">Every total the model takes, played the other way: same number, other side, locked with it at the 9am lock. * = played before this tracker existed; that side's 9am price wasn't saved, so it's estimated from the closing line's vig.</div></div>`;
 }
 function mk(all,sk,m){const x=stats(all.filter(b=>b.sport===sk&&b.mkt===m));return `${x.w}-${x.l}${x.p?'-'+x.p:''}`;}
 
